@@ -2510,9 +2510,20 @@ MonoBehaviour:
   collumnCount: 10
   directionOfUnitMovement: {x: 0, y: 0, z: -1}
   unitSpeed: 1
+  resetPosition: {x: 0, y: 0, z: 50}
+  closeUnitsCount: 50
+  chasePlayerThreshold: 7.42
   baseEnemyUnitAnimationSpeed: 0.5
   unitBase_color: {r: 0.9433962, g: 0.543842, b: 0.13794944, a: 0.69411767}
   unitBase_box_size: {x: 1, y: 1, z: 1.37}
+  chasePlayerThreshold_color: {r: 0.9450981, g: 0.54509807, b: 0.13725491, a: 1}
+  chasePlayerThreshold_box_size: {x: 12, y: 0, z: 0.1}
+  chasePlayerThreshold_label_offset: {x: 0, y: -0.63, z: 0}
+  chasePlayerThreshold_label_text: Chase Player threshold
+  resetPosition_color: {r: 0.62704265, g: 0.8867924, b: 0.1966002, a: 0.70980394}
+  resetPosition_box_size: {x: 12, y: 0, z: 0.1}
+  resetPosition_label_offset: {x: 0, y: -0.63, z: 0}
+  resetPosition_label_text: Parent reset distance
 --- !u!4 &1932003962
 Transform:
   m_ObjectHideFlags: 0
@@ -2522,7 +2533,7 @@ Transform:
   m_GameObject: {fileID: 1932003960}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -398.73715, y: -702.14777, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

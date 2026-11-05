@@ -26,16 +26,24 @@ public class LevelGenerationManager : MonoBehaviour
     [Header("Movement parameters")]
     [SerializeField] private Vector3 directionOfUnitMovement;
     [SerializeField] private float unitSpeed;
+    [Tooltip("The positon where the parent of all the distant units returns to after going too far")]
+    [SerializeField] private Vector3 resetPosition;
+    [Tooltip("The amount of units that are considered close to the player and move by different logic from the rest")]
+    [SerializeField] private int closeUnitsCount;
+    [SerializeField] private float chasePlayerThreshold;
 
 
     [Header("Animation parameters")]
     [SerializeField] private float baseEnemyUnitAnimationSpeed;
 
 
-
     private List<GameObject> managedUnits = new List<GameObject>();
     private int collumnIterator;
     private Transform lastEnemyUnitSpawned;
+    // we move the distant units by moving their parent, thus not having to cycle through hundreds or thousands of units
+    private Transform distantUnitsParent;
+    private Transform closeUnitsParent;
+    private Transform tempParent;
 
     [Serializable]
     internal struct Range
@@ -45,6 +53,25 @@ public class LevelGenerationManager : MonoBehaviour
     }
 
     // [Header("Debug parameters")]
+
+    private void Start()
+    {
+
+        distantUnitsParent = new GameObject().transform;
+        distantUnitsParent.name = "Distant Units Parent";
+        distantUnitsParent.position = resetPosition;
+
+        tempParent = new GameObject().transform;
+        tempParent.name = "Temp Parent";
+        tempParent.position = resetPosition;
+
+        closeUnitsParent = new GameObject().transform;
+        closeUnitsParent.name = "Close Units Parent";
+        closeUnitsParent.position = resetPosition;
+
+
+
+    }
 
     // Update is called once per frame
     void Update()
@@ -102,6 +129,10 @@ public class LevelGenerationManager : MonoBehaviour
     {
         managedUnits.Remove(unitToKill);
         PoolManager.ReleaseObject(unitToKill);
+
+        //refill the closeUnits list
+        managedUnits[closeUnitsCount - 1].transform.SetParent(closeUnitsParent);
+
     }
 
     #endregion
@@ -122,8 +153,12 @@ public class LevelGenerationManager : MonoBehaviour
             // change animation speed
             newBasicUnit.GetComponent<Animator>().speed = baseEnemyUnitAnimationSpeed;
 
-
             RegisterUnitWithEnemyMovementSystem(newBasicUnit);
+
+            if (managedUnits.Count < closeUnitsCount)
+            {
+                newBasicUnit.transform.SetParent(closeUnitsParent);
+            }
         }
 
     }
@@ -133,7 +168,7 @@ public class LevelGenerationManager : MonoBehaviour
 
         Vector3 pos = GetSpawnPosition(GridSpawnWithSmallFluctuationsSpawnApproach);
 
-        PoolManager.Instance.root = spawnTransform;
+        PoolManager.Instance.root = distantUnitsParent;
         var newBasicEnemy = PoolManager.SpawnObject(basicEnemyPrefab, pos, startingRotation);
 
         return newBasicEnemy;
@@ -144,11 +179,59 @@ public class LevelGenerationManager : MonoBehaviour
         managedUnits.Add(gameObject);
     }
 
+    /// <summary>
+    /// Could be a good place for optimization (spatial partitioning)
+    /// </summary>
     private void UnitMovement()
     {
-        foreach (GameObject go in this.managedUnits)
+        DistantUnitsMovement();
+
+        SortUnits();
+
+        CloseUnitsMovement();
+
+    }
+
+    private void DistantUnitsMovement()
+    {
+
+        distantUnitsParent.Translate(directionOfUnitMovement.normalized * unitSpeed * Time.deltaTime, Space.World);
+
+        ResetParentPosition();
+
+    }
+
+    private void CloseUnitsMovement()
+    {
+
+
+    }
+
+    private void SortUnits()
+    {
+
+
+    }
+
+    private void ResetParentPosition()
+    {
+        if (distantUnitsParent.position.z <= 0)
         {
-            go.transform.Translate(directionOfUnitMovement.normalized * unitSpeed * Time.deltaTime, Space.World);
+            Debug.Log("Reset Parent Position!");
+            // unparent the units, reset parent's position back to beggining, and then reparent the units
+            for (int i = 0; i < distantUnitsParent.childCount; i++)
+            {
+                distantUnitsParent.GetChild(i).parent = tempParent;
+                i = 0;
+            }
+
+            distantUnitsParent.position = resetPosition;
+
+            for (int i = 0; i < tempParent.childCount; i++)
+            {
+                tempParent.GetChild(i).parent = distantUnitsParent;
+                i = 0;
+            }
         }
     }
 
@@ -218,13 +301,34 @@ public class LevelGenerationManager : MonoBehaviour
     [SerializeField] private Color unitBase_color;
     [SerializeField] private Vector3 unitBase_box_size;
 
+    [SerializeField] private Color chasePlayerThreshold_color;
+    [SerializeField] private Vector3 chasePlayerThreshold_box_size;
+    [SerializeField] private Vector3 chasePlayerThreshold_label_offset;
+    [SerializeField] private string chasePlayerThreshold_label_text;
+
+    [SerializeField] private Color resetPosition_color;
+    [SerializeField] private Vector3 resetPosition_box_size;
+    [SerializeField] private Vector3 resetPosition_label_offset;
+    [SerializeField] private string resetPosition_label_text;
+
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = unitBase_color;
-        foreach (var unit in managedUnits)
-        {
-            Gizmos.DrawWireCube(unit.transform.position, unitBase_box_size);
-        }
+        // Gizmos.color = unitBase_color;
+        // foreach (var unit in managedUnits)
+        // {
+        //     Gizmos.DrawWireCube(unit.transform.position, unitBase_box_size);
+        // }
+
+        //
+        // Gizmos.color = chasePlayerThreshold_color;
+        // Gizmos.DrawWireCube(new Vector3(0, 0, chasePlayerThreshold), chasePlayerThreshold_box_size);
+        // Handles.Label(new Vector3(0, 0, chasePlayerThreshold) + chasePlayerThreshold_label_offset, chasePlayerThreshold_label_text);
+
+        //
+        Gizmos.color = resetPosition_color;
+        Gizmos.DrawWireCube(new Vector3(0, 0, resetPosition.z), resetPosition_box_size);
+        Handles.Label(new Vector3(0, 0, resetPosition.z) + resetPosition_label_offset, resetPosition_label_text);
+
     }
 #endif
 }

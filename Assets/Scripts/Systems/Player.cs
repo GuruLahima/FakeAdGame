@@ -4,7 +4,6 @@ using SimpleInputNamespace;
 using UnityEditor;
 using UnityEngine;
 
-[ExecuteInEditMode]
 public class Player : MonoBehaviour
 {
     [Header("Events")]
@@ -185,8 +184,6 @@ public class PlayerDebuggerEditor : Editor
             Undo.RecordObject(t, "Change Look At Target Position");
             t.unitsCenter = newTargetPosition;
         }
-
-
 
     }
 
