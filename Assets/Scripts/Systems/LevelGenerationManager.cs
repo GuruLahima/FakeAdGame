@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Patterns.Optimization.SpatialPartition;
 using UnityEditor;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -28,13 +29,18 @@ public class LevelGenerationManager : MonoBehaviour
     [SerializeField] private float unitSpeed;
     [Tooltip("The positon where the parent of all the distant units returns to after going too far")]
     [SerializeField] private Vector3 resetPosition;
-    [Tooltip("The amount of units that are considered close to the player and move by different logic from the rest")]
-    [SerializeField] private int closeUnitsCount;
-    [SerializeField] private float chasePlayerThreshold;
+    // [Tooltip("The amount of units that are considered close to the player and move by different logic from the rest")]
+    // [SerializeField] private int closeUnitsCount; //!TO BE DEPRECATED
+    [Tooltip("The distance at which units start being considered close to the player and move by different logic from the rest")]
+    [SerializeField] private float closeUnitsDistanceThreshold;
+    [SerializeField] private Vector3 debugPlayerCenterPosition;
 
 
     [Header("Animation parameters")]
     [SerializeField] private float baseEnemyUnitAnimationSpeed;
+
+    [Header("Optimization")]
+    [SerializeField] private float spatialGridCellSize = 10;
 
 
     private List<GameObject> managedUnits = new List<GameObject>();
@@ -44,6 +50,9 @@ public class LevelGenerationManager : MonoBehaviour
     private Transform distantUnitsParent;
     private Transform closeUnitsParent;
     private Transform tempParent;
+
+    // used for spatial partitioning optimization
+    private SpatialGrid spatialGrid;
 
     [Serializable]
     internal struct Range
@@ -99,6 +108,7 @@ public class LevelGenerationManager : MonoBehaviour
     public void LoadInitialUnits()
     {
         lastEnemyUnitSpawned = spawnTransform;
+        spatialGrid = new SpatialGrid(spatialGridCellSize);
         UnitSpawning();
 
     }
@@ -130,8 +140,10 @@ public class LevelGenerationManager : MonoBehaviour
         managedUnits.Remove(unitToKill);
         PoolManager.ReleaseObject(unitToKill);
 
+        unitToKill.transform.SetParent(spawnTransform);
+
         //refill the closeUnits list
-        managedUnits[closeUnitsCount - 1].transform.SetParent(closeUnitsParent);
+        // managedUnits[closeUnitsCount - 1].transform.SetParent(closeUnitsParent); // !TO BE DEPRECATED
 
     }
 
@@ -155,10 +167,14 @@ public class LevelGenerationManager : MonoBehaviour
 
             RegisterUnitWithEnemyMovementSystem(newBasicUnit);
 
-            if (managedUnits.Count < closeUnitsCount)
-            {
-                newBasicUnit.transform.SetParent(closeUnitsParent);
-            }
+            Vector3 spatialGridOffset = new Vector3(1 + collumnCount / 2 + (spawnFluctuationRangeX.min + spawnFluctuationRangeX.max), 0, -spawnTransform.position.z);
+            spatialGrid.Add(newBasicUnit.transform, spatialGridOffset);
+
+            //!TO BE DEPRECATED
+            /*             if (managedUnits.Count < closeUnitsCount)
+                        {
+                            newBasicUnit.transform.SetParent(closeUnitsParent);
+                        } */
         }
 
     }
@@ -204,11 +220,24 @@ public class LevelGenerationManager : MonoBehaviour
     private void CloseUnitsMovement()
     {
 
+        foreach (Transform unit in closeUnitsParent)
+        {
+            Vector3 direction = debugPlayerCenterPosition - unit.position;
+            unit.Translate(direction.normalized * unitSpeed * Time.deltaTime, Space.World);
+        }
+
 
     }
 
     private void SortUnits()
     {
+        foreach (GameObject unit in managedUnits)
+        {
+            if (unit.transform.position.z < closeUnitsDistanceThreshold)
+            {
+                unit.transform.parent = closeUnitsParent;
+            }
+        }
 
 
     }
@@ -300,16 +329,24 @@ public class LevelGenerationManager : MonoBehaviour
     [Header("Debugging stuff")]
     [SerializeField] private Color unitBase_color;
     [SerializeField] private Vector3 unitBase_box_size;
-
+    [Space]
     [SerializeField] private Color chasePlayerThreshold_color;
     [SerializeField] private Vector3 chasePlayerThreshold_box_size;
     [SerializeField] private Vector3 chasePlayerThreshold_label_offset;
     [SerializeField] private string chasePlayerThreshold_label_text;
-
+    [Space]
     [SerializeField] private Color resetPosition_color;
     [SerializeField] private Vector3 resetPosition_box_size;
     [SerializeField] private Vector3 resetPosition_label_offset;
     [SerializeField] private string resetPosition_label_text;
+    [Space]
+    [SerializeField] private Color closeUnits_color;
+    [SerializeField] private Vector3 closeUnits_box_size;
+    [SerializeField] private string closeUnitsThreshold_label_text;
+    [SerializeField] private Vector3 closeUnitsThreshold_label_offset;
+    [SerializeField] private Vector3 closeUnitsThreshold_box_size;
+    [Space]
+    [SerializeField] private bool _debugSpatialGrid;
 
     private void OnDrawGizmosSelected()
     {
@@ -324,10 +361,43 @@ public class LevelGenerationManager : MonoBehaviour
         // Gizmos.DrawWireCube(new Vector3(0, 0, chasePlayerThreshold), chasePlayerThreshold_box_size);
         // Handles.Label(new Vector3(0, 0, chasePlayerThreshold) + chasePlayerThreshold_label_offset, chasePlayerThreshold_label_text);
 
-        //
+        // debug reset position of units parent transform
         Gizmos.color = resetPosition_color;
         Gizmos.DrawWireCube(new Vector3(0, 0, resetPosition.z), resetPosition_box_size);
         Handles.Label(new Vector3(0, 0, resetPosition.z) + resetPosition_label_offset, resetPosition_label_text);
+
+        // debug close units distance threshold
+        Gizmos.color = closeUnits_color;
+        Gizmos.DrawWireCube(new Vector3(0, 0, closeUnitsDistanceThreshold), closeUnitsThreshold_box_size);
+        Handles.Label(new Vector3(0, 0, closeUnitsDistanceThreshold) + closeUnitsThreshold_label_offset, closeUnitsThreshold_label_text);
+
+        // debug close units
+        if (closeUnitsParent)
+        {
+            Gizmos.color = closeUnits_color;
+            foreach (Transform unit in closeUnitsParent)
+            {
+                Gizmos.DrawWireCube(unit.position, closeUnits_box_size);
+            }
+        }
+
+        //
+        if (_debugSpatialGrid)
+        {
+            // debug spatial grid
+            // draw colored cubes for each grid and color the units according to the grid
+            if (spatialGrid != null)
+            {
+
+                foreach (var item in spatialGrid.Grid())
+                {
+                    Gizmos.color = new Color(item.Key.x * spatialGridCellSize, 0, item.Key.y * spatialGridCellSize, 1);
+                    Gizmos.DrawWireCube(new Vector3(item.Key.x * spatialGridCellSize, 0, item.Key.y * spatialGridCellSize + spawnTransform.position.z + spatialGridCellSize / 2), new Vector3(spatialGridCellSize, spatialGridCellSize, spatialGridCellSize));
+                }
+            }
+
+        }
+
 
     }
 #endif

@@ -2499,7 +2499,7 @@ MonoBehaviour:
   spawnTransform: {fileID: 2135577129}
   startingRotation: {x: 0, y: -1, z: 0, w: -0.00000004371139}
   startingAmountOfUnits: 1000
-  minAmountOfUnits: 1000
+  minAmountOfUnits: 2085
   spawnFluctuationRangeX:
     min: -0.4
     max: 0.4
@@ -2511,9 +2511,10 @@ MonoBehaviour:
   directionOfUnitMovement: {x: 0, y: 0, z: -1}
   unitSpeed: 1
   resetPosition: {x: 0, y: 0, z: 50}
-  closeUnitsCount: 50
-  chasePlayerThreshold: 7.42
+  closeUnitsDistanceThreshold: 8.78
+  debugPlayerCenterPosition: {x: 0, y: 0, z: 0}
   baseEnemyUnitAnimationSpeed: 0.5
+  spatialGridCellSize: 15
   unitBase_color: {r: 0.9433962, g: 0.543842, b: 0.13794944, a: 0.69411767}
   unitBase_box_size: {x: 1, y: 1, z: 1.37}
   chasePlayerThreshold_color: {r: 0.9450981, g: 0.54509807, b: 0.13725491, a: 1}
@@ -2524,6 +2525,12 @@ MonoBehaviour:
   resetPosition_box_size: {x: 12, y: 0, z: 0.1}
   resetPosition_label_offset: {x: 0, y: -0.63, z: 0}
   resetPosition_label_text: Parent reset distance
+  closeUnits_color: {r: 0.9716981, g: 0.35292807, b: 0.35292807, a: 1}
+  closeUnits_box_size: {x: 1, y: 1, z: 1.37}
+  closeUnitsThreshold_label_text: Close Units Threshold
+  closeUnitsThreshold_label_offset: {x: 0, y: 1, z: 1}
+  closeUnitsThreshold_box_size: {x: 12, y: 1, z: 0.1}
+  _debugSpatialGrid: 1
 --- !u!4 &1932003962
 Transform:
   m_ObjectHideFlags: 0
@@ -2603,7 +2610,7 @@ MonoBehaviour:
   unitsCenter_label_offset: {x: -0.45, y: 1.8, z: 0}
   unitsCenter_label_size: 21
   unitsCenter_label_text: Player Units Center
-  unitsCenterBox_size: {x: 1, y: 1, z: 1}
+  unitsCenterBox_size: {x: 1, y: 3, z: 1}
 --- !u!1 &2035933675
 GameObject:
   m_ObjectHideFlags: 0

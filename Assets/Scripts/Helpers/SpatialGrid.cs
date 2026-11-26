@@ -18,6 +18,16 @@ namespace Patterns.Optimization.SpatialPartition
             _grid.Clear();
         }
 
+        public void Add(Transform obj, Vector3 offset)
+        {
+            Vector2Int cell = GetCell(obj.position + offset);
+
+            if (!_grid.ContainsKey(cell))
+                _grid[cell] = new List<Transform>();
+
+            _grid[cell].Add(obj);
+        }
+
         public void Add(Transform obj)
         {
             Vector2Int cell = GetCell(obj.position);
@@ -26,6 +36,38 @@ namespace Patterns.Optimization.SpatialPartition
                 _grid[cell] = new List<Transform>();
 
             _grid[cell].Add(obj);
+        }
+
+        public void Move(Transform obj)
+        {
+
+            Vector2Int cell = GetCell(obj.position);
+
+            if (!_grid.ContainsKey(cell))
+                _grid[cell] = new List<Transform>();
+
+            if (!_grid[cell].Contains(obj))
+            {
+                _grid[cell].Add(obj);
+
+                // remove the obj from the previous cell. we just search the nearby cells
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int y = -1; y <= 1; y++)
+                    {
+                        Vector2Int nearbyCell = new Vector2Int(x, y);
+
+                        if (_grid.TryGetValue(nearbyCell, out List<Transform> objects))
+                        {
+                            if (objects.Contains(obj))
+                            {
+                                _grid[nearbyCell].Remove(obj);
+                            }
+                        }
+                    }
+                }
+            }
+
         }
 
         public List<Transform> GetNearby(Vector3 position)
@@ -49,12 +91,22 @@ namespace Patterns.Optimization.SpatialPartition
             return nearby;
         }
 
-        private Vector2Int GetCell(Vector3 position)
+        public Vector2Int GetCell(Vector3 position)
         {
             return new Vector2Int(
                 Mathf.FloorToInt(position.x / _cellSize),
                 Mathf.FloorToInt(position.z / _cellSize)
             );
+        }
+
+        public List<Transform> GetObjectsInCell(Vector2Int cell)
+        {
+            return _grid[cell];
+        }
+
+        public Dictionary<Vector2Int, List<Transform>> Grid()
+        {
+            return _grid;
         }
     }
 }
