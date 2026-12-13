@@ -29,8 +29,6 @@ public class LevelGenerationManager : MonoBehaviour
     [SerializeField] private float unitSpeed;
     [Tooltip("The positon where the parent of all the distant units returns to after going too far")]
     [SerializeField] private Vector3 resetPosition;
-    // [Tooltip("The amount of units that are considered close to the player and move by different logic from the rest")]
-    // [SerializeField] private int closeUnitsCount; //!TO BE DEPRECATED
     [Tooltip("The distance at which units start being considered close to the player and move by different logic from the rest")]
     [SerializeField] private float closeUnitsDistanceThreshold;
     [SerializeField] private Vector3 debugPlayerCenterPosition;
@@ -40,7 +38,9 @@ public class LevelGenerationManager : MonoBehaviour
     [SerializeField] private float baseEnemyUnitAnimationSpeed;
 
     [Header("Optimization")]
-    [SerializeField] private float spatialGridCellSize = 10;
+    [SerializeField] private float spatialGrid_CellSize = 10;
+    [SerializeField] private int spatialGrid_sortIntervalOffsetScaling;
+    [SerializeField] private int spatialGrid_sortIntervalBase;
 
 
     private List<GameObject> managedUnits = new List<GameObject>();
@@ -52,7 +52,15 @@ public class LevelGenerationManager : MonoBehaviour
     private Transform tempParent;
 
     // used for spatial partitioning optimization
-    private SpatialGrid spatialGrid;
+    private SpatialGrid enemiesSpatialGrid;
+    private Dictionary<Vector2Int, TimerObj> enemiesSpatialGrid_sortIntervalTimers = new();
+    private Vector3 spatialGridOffset;
+
+    class TimerObj
+    {
+        public float timer;
+        public float interval;
+    }
 
     [Serializable]
     internal struct Range
@@ -78,8 +86,6 @@ public class LevelGenerationManager : MonoBehaviour
         closeUnitsParent.name = "Close Units Parent";
         closeUnitsParent.position = resetPosition;
 
-
-
     }
 
     // Update is called once per frame
@@ -89,6 +95,8 @@ public class LevelGenerationManager : MonoBehaviour
         if (GameManager.Instance.GameStarted && !GameManager.Instance.GamePaused)
         {
             UnitSpawning();
+
+            UnitSorting();
 
             UnitMovement();
 
@@ -108,9 +116,19 @@ public class LevelGenerationManager : MonoBehaviour
     public void LoadInitialUnits()
     {
         lastEnemyUnitSpawned = spawnTransform;
-        spatialGrid = new SpatialGrid(spatialGridCellSize);
+        enemiesSpatialGrid = new SpatialGrid(spatialGrid_CellSize);
+        spatialGridOffset = new Vector3(2.5f + collumnCount / 2 + (spawnFluctuationRangeX.min + spawnFluctuationRangeX.max), 0, -spawnTransform.position.z);
         UnitSpawning();
+        InitSortIntervalTimers();
 
+    }
+
+    private void InitSortIntervalTimers()
+    {
+        foreach (var cell in enemiesSpatialGrid.Grid())
+        {
+            enemiesSpatialGrid_sortIntervalTimers.Add(cell.Key, new TimerObj() { timer = 0, interval = spatialGrid_sortIntervalBase });
+        }
     }
 
     public void LoadInitialGates()
@@ -142,9 +160,6 @@ public class LevelGenerationManager : MonoBehaviour
 
         unitToKill.transform.SetParent(spawnTransform);
 
-        //refill the closeUnits list
-        // managedUnits[closeUnitsCount - 1].transform.SetParent(closeUnitsParent); // !TO BE DEPRECATED
-
     }
 
     #endregion
@@ -167,14 +182,8 @@ public class LevelGenerationManager : MonoBehaviour
 
             RegisterUnitWithEnemyMovementSystem(newBasicUnit);
 
-            Vector3 spatialGridOffset = new Vector3(1 + collumnCount / 2 + (spawnFluctuationRangeX.min + spawnFluctuationRangeX.max), 0, -spawnTransform.position.z);
-            spatialGrid.Add(newBasicUnit.transform, spatialGridOffset);
+            enemiesSpatialGrid.Add(newBasicUnit.transform, spatialGridOffset);
 
-            //!TO BE DEPRECATED
-            /*             if (managedUnits.Count < closeUnitsCount)
-                        {
-                            newBasicUnit.transform.SetParent(closeUnitsParent);
-                        } */
         }
 
     }
@@ -202,8 +211,6 @@ public class LevelGenerationManager : MonoBehaviour
     {
         DistantUnitsMovement();
 
-        SortUnits();
-
         CloseUnitsMovement();
 
     }
@@ -226,20 +233,49 @@ public class LevelGenerationManager : MonoBehaviour
             unit.Translate(direction.normalized * unitSpeed * Time.deltaTime, Space.World);
         }
 
-
     }
 
-    private void SortUnits()
+    private void UnitSorting()
     {
-        foreach (GameObject unit in managedUnits)
+        List<Transform> unitsToMove = new List<Transform>();
+
+        foreach (var timer in enemiesSpatialGrid_sortIntervalTimers)
         {
-            if (unit.transform.position.z < closeUnitsDistanceThreshold)
+            timer.Value.timer += Time.deltaTime;
+            if (timer.Value.timer >= timer.Value.interval * timer.Key.y * spatialGrid_sortIntervalOffsetScaling)
             {
-                unit.transform.parent = closeUnitsParent;
+                Debug.Log($"sorting cell {timer.Key.y} ");
+
+                timer.Value.timer = 0;
+                foreach (Transform unit in enemiesSpatialGrid.Grid()[timer.Key])
+                {
+                    if (enemiesSpatialGrid.ShouldMove(unit, spatialGridOffset, timer.Key))
+                    {
+
+                        unitsToMove.Add(unit);
+                    }
+                }
             }
         }
 
+        foreach (Transform unit in unitsToMove)
+        {
+            enemiesSpatialGrid.Move(unit, spatialGridOffset);
+        }
 
+        foreach (GameObject unit in managedUnits)
+        {
+            enemiesSpatialGrid.Move(unit.transform, spatialGridOffset);
+        }
+
+
+        // foreach (GameObject unit in managedUnits)
+        // {
+        //     if (unit.transform.position.z < closeUnitsDistanceThreshold)
+        //     {
+        //         unit.transform.parent = closeUnitsParent;
+        //     }
+        // }
     }
 
     private void ResetParentPosition()
@@ -386,13 +422,18 @@ public class LevelGenerationManager : MonoBehaviour
         {
             // debug spatial grid
             // draw colored cubes for each grid and color the units according to the grid
-            if (spatialGrid != null)
+            if (enemiesSpatialGrid != null)
             {
 
-                foreach (var item in spatialGrid.Grid())
+                foreach (var cell in enemiesSpatialGrid.Grid())
                 {
-                    Gizmos.color = new Color(item.Key.x * spatialGridCellSize, 0, item.Key.y * spatialGridCellSize, 1);
-                    Gizmos.DrawWireCube(new Vector3(item.Key.x * spatialGridCellSize, 0, item.Key.y * spatialGridCellSize + spawnTransform.position.z + spatialGridCellSize / 2), new Vector3(spatialGridCellSize, spatialGridCellSize, spatialGridCellSize));
+                    Gizmos.color = Color.HSVToRGB(cell.Key.y * spatialGrid_CellSize / (spatialGrid_CellSize * 10), 1, 1);
+                    Gizmos.DrawWireCube(new Vector3(cell.Key.x, 0, cell.Key.y), new Vector3(1, 1, 1));
+                    Gizmos.DrawWireCube(new Vector3(cell.Key.x * spatialGrid_CellSize + spatialGrid_CellSize / 2, 0, cell.Key.y * spatialGrid_CellSize + spatialGrid_CellSize / 2) - spatialGridOffset, new Vector3(spatialGrid_CellSize, spatialGrid_CellSize, spatialGrid_CellSize));
+                    foreach (var unit in cell.Value)
+                    {
+                        Gizmos.DrawWireCube(unit.position, closeUnits_box_size);
+                    }
                 }
             }
 

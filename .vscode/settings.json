@@ -1,7 +1,7 @@
 {
     "dotnet.defaultSolution": "FakeAdGame.sln",
     "dotnet.dotnetPath": "C:/Program Files/dotnet/dotnet.exe",
-    "dotrush.roslyn.dotnetSdkDirectory": "C:/Program Files/dotnet/sdk/8.0.303",
+    "dotrush.roslyn.dotnetSdkDirectory": "C:/Program Files/dotnet/sdk/10.0.404",
     "dotrush.msbuildProperties": {
         "DefineConstants": "UNITY_EDITOR"
     },
