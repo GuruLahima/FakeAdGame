@@ -2398,7 +2398,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   levelGenerationManager: {fileID: 1932003961}
   playerManager: {fileID: 2019994606}
-  attackingSystem: {fileID: 0}
+  attackingSystem: {fileID: 414633586}
 --- !u!4 &1557235802
 Transform:
   m_ObjectHideFlags: 0
@@ -2498,8 +2498,8 @@ MonoBehaviour:
   bossEnemyRadius: 0
   spawnTransform: {fileID: 2135577129}
   startingRotation: {x: 0, y: -1, z: 0, w: -0.00000004371139}
-  startingAmountOfUnits: 1000
-  minAmountOfUnits: 2085
+  startingAmountOfUnits: 100
+  minAmountOfUnits: 2050
   spawnFluctuationRangeX:
     min: -0.4
     max: 0.4
@@ -2512,11 +2512,10 @@ MonoBehaviour:
   unitSpeed: 1
   resetPosition: {x: 0, y: 0, z: 50}
   closeUnitsDistanceThreshold: 8.78
-  debugPlayerCenterPosition: {x: 0, y: 0, z: 0}
   baseEnemyUnitAnimationSpeed: 0.5
   spatialGrid_CellSize: 15
-  spatialGrid_sortIntervalOffset: 1
-  spatialGrid_sortIntervalOffsetScaling: 2
+  spatialGrid_sortIntervalOffsetScaling: 1
+  spatialGrid_sortIntervalBase: 1
   unitBase_color: {r: 0.9433962, g: 0.543842, b: 0.13794944, a: 0.69411767}
   unitBase_box_size: {x: 1, y: 1, z: 1.37}
   chasePlayerThreshold_color: {r: 0.9450981, g: 0.54509807, b: 0.13725491, a: 1}
@@ -2532,7 +2531,7 @@ MonoBehaviour:
   closeUnitsThreshold_label_text: Close Units Threshold
   closeUnitsThreshold_label_offset: {x: 0, y: 1, z: 1}
   closeUnitsThreshold_box_size: {x: 12, y: 1, z: 0.1}
-  _debugSpatialGrid: 1
+  _debugSpatialGrid: 0
 --- !u!4 &1932003962
 Transform:
   m_ObjectHideFlags: 0
@@ -2593,17 +2592,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   soldierPrefab: {fileID: 4890924014617342829, guid: fbf8fb770343d324881522122d98161b, type: 3}
-  spawnTransform: {fileID: 1276544700}
+  unitsRoot: {fileID: 1276544700}
+  startingSpawnPos: {x: 0, y: 0, z: -5.69}
   startingRotation: {x: 0, y: 0, z: 0, w: 0}
-  startingAmountOfUnits: 1
+  startingAmountOfUnits: 5
   gridSpacing: {x: 1, y: 1}
   gridSize: 4
   horizontalAxis: Horizontal
   joystick: {fileID: 1910065501}
   directionOfUnitMovement: {x: 1, y: 0, z: 0}
-  unitSpeed: 7
+  controlSpeed: 7
+  unitSpeed: 5
   movementLimits: {x: 0, y: 0}
-  unitsCenter: {x: 0.1283288, y: 0, z: -6.9158354}
   GetAxisSensitivity: 8
   GetAxisDeadZone: 0.025
   GetAxisSnapValue: 0
@@ -2611,8 +2611,12 @@ MonoBehaviour:
   unitsCenter_color: {r: 0.07800001, g: 0.32386655, b: 1, a: 1}
   unitsCenter_label_offset: {x: -0.45, y: 1.8, z: 0}
   unitsCenter_label_size: 21
-  unitsCenter_label_text: Player Units Center
+  unitsCenter_label_text: Player Units Spawning
   unitsCenterBox_size: {x: 1, y: 3, z: 1}
+  centerOfUnits_label_text: Center Of Player Units
+  centerOfUnits_label_offset: {x: -0.45, y: 1.8, z: 0}
+  centerOfUnits_color: {r: 0.244304, g: 0.58536875, b: 0.8490566, a: 1}
+  centerOfUnitsBox_size: {x: 1, y: 3, z: 1}
 --- !u!1 &2035933675
 GameObject:
   m_ObjectHideFlags: 0

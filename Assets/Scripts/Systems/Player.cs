@@ -11,7 +11,8 @@ public class Player : MonoBehaviour
 
     [Header("Spawning parameters")]
     [SerializeField] private GameObject soldierPrefab;
-    [SerializeField] private Transform spawnTransform;
+    [SerializeField] private Transform unitsRoot;
+    [SerializeField] public Vector3 startingSpawnPos;
     [SerializeField] private Quaternion startingRotation;
     [SerializeField] private int startingAmountOfUnits;
 
@@ -25,11 +26,13 @@ public class Player : MonoBehaviour
     [SerializeField] private string horizontalAxis;
     [SerializeField] private Joystick joystick;
     [SerializeField] private Vector3 directionOfUnitMovement;
+    [Tooltip("This is the speed at which the player moves the center of its units. The units themselves will move towards this center at unitSpeed.")]
+    [SerializeField] private float controlSpeed;
     [SerializeField] private float unitSpeed;
     [SerializeField] private Vector2 movementLimits;
-    [SerializeField] public Vector3 unitsCenter;
 
     private List<GameObject> managedUnits = new List<GameObject>();
+    private Transform centerOfUnits;
 
     [Header("Debug")]
 
@@ -40,6 +43,11 @@ public class Player : MonoBehaviour
     [SerializeField] private bool GetAxisSnapValue = true;
 
     [SerializeField] private bool GetAxisTimeScaleDependent = true;
+
+    void Start()
+    {
+        centerOfUnits = new GameObject("Center of Player Units").transform;
+    }
 
     // Update is called once per frame
     void Update()
@@ -65,22 +73,32 @@ public class Player : MonoBehaviour
             UnitSpawning();
         }
 
+        centerOfUnits.position = startingSpawnPos;
+
     }
 
-    public void MoveUnits(float input)
+    public Vector3 GetCenterOfPlayerUnits()
     {
-        float direction = SignOf(input);
-        foreach (var unit in managedUnits)
-        {
-            unit.transform.Translate(directionOfUnitMovement * unitSpeed * input * Time.deltaTime);
-        }
-
+        if (centerOfUnits != null)
+            return centerOfUnits.position;
+        return Vector3.zero;
     }
 
     #endregion
 
 
     #region private methods
+
+    private void MoveUnits(float input)
+    {
+        float direction = SignOf(input);
+        centerOfUnits.Translate(directionOfUnitMovement * controlSpeed * direction * Time.deltaTime);
+        foreach (var unit in managedUnits)
+        {
+            float step = unitSpeed * Time.deltaTime; // calculate distance to move
+            unit.transform.position = Vector3.MoveTowards(unit.transform.position, centerOfUnits.position, step);
+        }
+    }
 
     private void UnitSpawning()
     {
@@ -103,7 +121,7 @@ public class Player : MonoBehaviour
 
         Vector3 pos = GetSpawnPosition(GridSpawnApproach);
 
-        PoolManager.Instance.root = spawnTransform;
+        PoolManager.Instance.root = unitsRoot;
         var newBasicEnemy = PoolManager.SpawnObject(soldierPrefab, pos, startingRotation);
 
         return newBasicEnemy;
@@ -123,7 +141,7 @@ public class Player : MonoBehaviour
         collumn = managedUnits.Count - (row * gridSize);
 
 
-        Vector3 spawnPos = unitsCenter + new Vector3(collumn * gridSpacing.x, 0, row * gridSpacing.y);
+        Vector3 spawnPos = startingSpawnPos + new Vector3(collumn * gridSpacing.x, 0, row * gridSpacing.y);
 
         // since I expect spawnTransform to be in a horizontal center, shift the whole thing to the left for half its width
         spawnPos -= new Vector3((float)gridSize * gridSpacing.x / 2, 0, 0);
@@ -146,14 +164,26 @@ public class Player : MonoBehaviour
     [SerializeField] private int unitsCenter_label_size;
     [SerializeField] private string unitsCenter_label_text;
     [SerializeField] private Vector3 unitsCenterBox_size;
+    [Space(10)]
+    [SerializeField] private string centerOfUnits_label_text;
+    [SerializeField] private Vector3 centerOfUnits_label_offset;
+    [SerializeField] private Color centerOfUnits_color;
+    [SerializeField] private Vector3 centerOfUnitsBox_size;
 
     private void OnDrawGizmos()
     {
         Gizmos.color = unitsCenter_color;
         GUIStyle style = new GUIStyle(GUI.skin.label);
         style.fontSize = unitsCenter_label_size;
-        Handles.Label(unitsCenter + unitsCenter_label_offset, unitsCenter_label_text, style);
-        Gizmos.DrawCube(unitsCenter, new Vector3(unitsCenterBox_size.x, unitsCenterBox_size.y, unitsCenterBox_size.z));
+        Handles.Label(startingSpawnPos + unitsCenter_label_offset, unitsCenter_label_text, style);
+        Gizmos.DrawCube(startingSpawnPos, new Vector3(unitsCenterBox_size.x, unitsCenterBox_size.y, unitsCenterBox_size.z));
+
+        if(centerOfUnits != null){
+            Gizmos.color = centerOfUnits_color;
+            Handles.Label(centerOfUnits.position + centerOfUnits_label_offset, centerOfUnits_label_text, style);
+            Gizmos.DrawCube(centerOfUnits.position, new Vector3(centerOfUnitsBox_size.x, centerOfUnitsBox_size.y, centerOfUnitsBox_size.z));
+        }
+
     }
 
 #endif
@@ -178,11 +208,11 @@ public class PlayerDebuggerEditor : Editor
 
         EditorGUI.BeginChangeCheck();
         // Grab the center of the parent
-        Vector3 newTargetPosition = Handles.PositionHandle(t.unitsCenter, Quaternion.identity);
+        Vector3 newTargetPosition = Handles.PositionHandle(t.startingSpawnPos, Quaternion.identity);
         if (EditorGUI.EndChangeCheck())
         {
             Undo.RecordObject(t, "Change Look At Target Position");
-            t.unitsCenter = newTargetPosition;
+            t.startingSpawnPos = newTargetPosition;
         }
 
     }

@@ -5,10 +5,9 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance;
 
     [Header("References")]
-    [SerializeField] private LevelGenerationManager levelGenerationManager;
-    [SerializeField] private Player playerManager;
-    [SerializeField] private AttackingSystem attackingSystem;
-
+    [SerializeField] public LevelGenerationManager levelGenerationManager;
+    [SerializeField] public Player playerManager;
+    [SerializeField] public AttackingSystem attackingSystem;
 
 
     private bool gamePaused = false;
@@ -58,6 +57,8 @@ public class GameManager : MonoBehaviour
         levelGenerationManager.LoadInitialGates();
 
         playerManager.LoadInitialUnits();
+
+        
 
     }
 }

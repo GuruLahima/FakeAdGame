@@ -31,7 +31,6 @@ public class LevelGenerationManager : MonoBehaviour
     [SerializeField] private Vector3 resetPosition;
     [Tooltip("The distance at which units start being considered close to the player and move by different logic from the rest")]
     [SerializeField] private float closeUnitsDistanceThreshold;
-    [SerializeField] private Vector3 debugPlayerCenterPosition;
 
 
     [Header("Animation parameters")]
@@ -119,6 +118,10 @@ public class LevelGenerationManager : MonoBehaviour
         enemiesSpatialGrid = new SpatialGrid(spatialGrid_CellSize);
         spatialGridOffset = new Vector3(2.5f + collumnCount / 2 + (spawnFluctuationRangeX.min + spawnFluctuationRangeX.max), 0, -spawnTransform.position.z);
         UnitSpawning();
+        foreach (var cell in enemiesSpatialGrid.Grid())
+        {
+            Debug.Log($"Cell {cell.Key}");
+        }
         InitSortIntervalTimers();
 
     }
@@ -229,7 +232,7 @@ public class LevelGenerationManager : MonoBehaviour
 
         foreach (Transform unit in closeUnitsParent)
         {
-            Vector3 direction = debugPlayerCenterPosition - unit.position;
+            Vector3 direction = GameManager.Instance.playerManager.GetCenterOfPlayerUnits() - unit.position;
             unit.Translate(direction.normalized * unitSpeed * Time.deltaTime, Space.World);
         }
 
@@ -263,19 +266,18 @@ public class LevelGenerationManager : MonoBehaviour
             enemiesSpatialGrid.Move(unit, spatialGridOffset);
         }
 
-        foreach (GameObject unit in managedUnits)
+
+        if (enemiesSpatialGrid.Grid().ContainsKey(new Vector2Int(0, -1)))
         {
-            enemiesSpatialGrid.Move(unit.transform, spatialGridOffset);
+            foreach (Transform unit in enemiesSpatialGrid.Grid()[new Vector2Int(0, -1)])
+            {
+                if (unit.position.z < closeUnitsDistanceThreshold)
+                {
+                    unit.parent = closeUnitsParent;
+                }
+            }
         }
 
-
-        // foreach (GameObject unit in managedUnits)
-        // {
-        //     if (unit.transform.position.z < closeUnitsDistanceThreshold)
-        //     {
-        //         unit.transform.parent = closeUnitsParent;
-        //     }
-        // }
     }
 
     private void ResetParentPosition()
@@ -359,6 +361,14 @@ public class LevelGenerationManager : MonoBehaviour
         return spawnPos;
     }
 
+    [ContextMenu("Debug Grid")]
+    private void DebugGrid()
+    {
+        foreach (var cell in enemiesSpatialGrid.Grid())
+        {
+            Debug.Log($"Cell {cell.Key}");
+        }
+    }
     #endregion
 
 #if UNITY_EDITOR
@@ -435,7 +445,17 @@ public class LevelGenerationManager : MonoBehaviour
                         Gizmos.DrawWireCube(unit.position, closeUnits_box_size);
                     }
                 }
+
+                // Gizmos.color = closeUnits_color;
+
+                // foreach (Transform unit in enemiesSpatialGrid.Grid()[new Vector2Int(0, 0)])
+                // {
+
+                //     Gizmos.DrawWireCube(unit.position, closeUnits_box_size);
+                // }
             }
+
+
 
         }
 
